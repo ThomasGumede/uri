@@ -1,0 +1,40 @@
+Options -Indexes -MultiViews
+DirectoryIndex index.html index.php
+RewriteEngine On
+
+# Redirect requests for directory pages to their trailing-slash form.
+RewriteCond %{REQUEST_FILENAME} -d
+RewriteCond %{REQUEST_URI} !/$
+RewriteRule ^(.+)$ /$1/ [R=301,L]
+
+# Canonical HTTPS and host. Update only if your hosting provider terminates TLS upstream.
+RewriteCond %{HTTPS} !=on
+RewriteRule ^ https://uniready.co.za%{REQUEST_URI} [R=301,L]
+RewriteCond %{HTTP_HOST} ^www\.uniready\.co\.za$ [NC]
+RewriteRule ^ https://uniready.co.za%{REQUEST_URI} [R=301,L]
+
+# Deny direct access to hidden/config/development files.
+<FilesMatch "(^\.|\.ini$|\.log$|\.env$|\.sql$|\.bak$|\.dist$|composer\.(json|lock)$|README\.md$)">
+  Require all denied
+</FilesMatch>
+
+<IfModule mod_headers.c>
+  Header always set X-Content-Type-Options "nosniff"
+  Header always set X-Frame-Options "DENY"
+  Header always set Referrer-Policy "strict-origin-when-cross-origin"
+  Header always set Permissions-Policy "camera=(), microphone=(), geolocation=()"
+  Header always set Strict-Transport-Security "max-age=31536000; includeSubDomains"
+  Header always set Content-Security-Policy "default-src 'self'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; object-src 'none'; img-src 'self' data:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; script-src 'self' https://www.google.com/recaptcha/ https://www.gstatic.com/recaptcha/; connect-src 'self' https://www.google.com/recaptcha/; frame-src https://www.google.com/recaptcha/; upgrade-insecure-requests"
+</IfModule>
+
+<IfModule mod_expires.c>
+  ExpiresActive On
+  ExpiresByType image/webp "access plus 1 year"
+  ExpiresByType image/svg+xml "access plus 1 year"
+  ExpiresByType text/css "access plus 30 days"
+  ExpiresByType application/javascript "access plus 30 days"
+  ExpiresByType text/html "access plus 1 hour"
+</IfModule>
+<IfModule mod_deflate.c>
+  AddOutputFilterByType DEFLATE text/html text/plain text/css application/javascript application/json image/svg+xml
+</IfModule>
