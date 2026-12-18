@@ -1,4 +1,7 @@
 User-agent: *
 Allow: /
 Disallow: /api/
+Disallow: /private/
+Disallow: /vendor/
+
 Sitemap: https://uniready.co.za/sitemap.xml

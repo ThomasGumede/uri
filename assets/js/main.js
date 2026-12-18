@@ -17,6 +17,45 @@
   }
   document.querySelectorAll('[data-year]').forEach((node) => { node.textContent = new Date().getFullYear(); });
 
+  // Quiet section reveals. Content stays visible without JS and when reduced motion is preferred.
+  const revealItems = document.querySelectorAll('[data-reveal]:not([data-reveal="hero"])');
+  const reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (revealItems.length && !reducedMotion && 'IntersectionObserver' in window) {
+    document.documentElement.classList.add('js-motion');
+    const revealObserver = new IntersectionObserver((entries, observer) => {
+      entries.forEach((entry) => {
+        if (entry.isIntersecting) {
+          entry.target.classList.add('is-visible');
+          observer.unobserve(entry.target);
+        }
+      });
+    }, { threshold: 0.12, rootMargin: '0px 0px -35px 0px' });
+    revealItems.forEach((item) => revealObserver.observe(item));
+  }
+
+  const applicantAge = document.getElementById('applicant_age');
+  const applicationRole = document.getElementById('application_role');
+  const minorGuidance = document.getElementById('minor-guidance');
+  const syncMinorApplication = () => {
+    if (!applicantAge || !applicationRole || !minorGuidance) return;
+    const isMinor = applicantAge.value === 'under_18';
+    minorGuidance.classList.toggle('is-visible', isMinor);
+    const applicantOption = applicationRole.querySelector('option[value="applicant"]');
+    if (isMinor) {
+      applicationRole.value = 'parent_guardian';
+      if (applicantOption) applicantOption.disabled = true;
+    } else {
+      if (applicantOption) applicantOption.disabled = false;
+      if (applicantAge.value === '18_plus' && applicationRole.value === 'parent_guardian') applicationRole.value = 'applicant';
+    }
+  };
+  if (applicantAge && applicationRole) {
+    applicantAge.addEventListener('change', syncMinorApplication);
+    const applicationForm = applicantAge.closest('form');
+    if (applicationForm) applicationForm.addEventListener('reset', () => window.setTimeout(syncMinorApplication, 0));
+    syncMinorApplication();
+  }
+
   const forms = document.querySelectorAll('form[data-uri-form]');
   if (!forms.length) return;
   const siteKeyMeta = document.querySelector('meta[name="recaptcha-site-key"]');
@@ -52,7 +91,8 @@
       event.preventDefault();
       announce('', '');
       if (!form.reportValidity()) return;
-      if (!form.querySelector('[name="consent"]').checked) {
+      const consentField = form.querySelector('[name="consent"]');
+      if (!consentField || !consentField.checked) {
         announce('Please confirm the privacy notice before submitting.', 'error');
         return;
       }
@@ -61,14 +101,17 @@
       button.textContent = 'Submitting securely…';
       try {
         const captcha = await loadRecaptcha();
-        const token = await captcha.execute(siteKey, { action: 'uri_form' });
+        const captchaAction = form.dataset.recaptchaAction;
+        const endpoint = form.dataset.endpoint;
+        if (!captchaAction || !endpoint) throw new Error('This form is not configured correctly. Please contact URI.');
+        const token = await captcha.execute(siteKey, { action: captchaAction });
         const tokenResponse = await fetch('/api/token.php', { credentials: 'same-origin', headers: { 'Accept': 'application/json' } });
         const tokenData = await tokenResponse.json();
         if (!tokenResponse.ok || !tokenData.csrf_token) throw new Error(tokenData.message || 'Could not start a secure session. Please refresh and try again.');
         const data = new FormData(form);
         data.set('csrf_token', tokenData.csrf_token);
         data.set('recaptcha_token', token);
-        const response = await fetch('/api/submit.php', {
+        const response = await fetch(endpoint, {
           method: 'POST', credentials: 'same-origin',
           headers: { 'Accept': 'application/json', 'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8', 'X-Requested-With': 'XMLHttpRequest' },
           body: new URLSearchParams(data)
