@@ -28,7 +28,7 @@ $consent = (string)($_POST['consent'] ?? '');
 $allowedAge = ['under_18', '18_plus'];
 $allowedRoles = ['applicant', 'parent_guardian'];
 $allowedStages = ['Grade 9', 'Grade 10', 'Grade 11', 'Grade 12', 'Recent school leaver', 'Currently studying at a tertiary institution', 'Other'];
-$allowedProgrammes = ['Pre-Law (flagship programme)', 'Another discipline pathway (future offering)', 'I would like guidance choosing a discipline'];
+$allowedProgrammes = ['Pre-Law', 'Pre-Med', 'Pre-Commerce', 'Pre-Humanities', 'General University Readiness', 'Guidance choosing a programme'];
 $allowedProvinces = ['', 'Eastern Cape', 'Free State', 'Gauteng', 'KwaZulu-Natal', 'Limpopo', 'Mpumalanga', 'North West', 'Northern Cape', 'Western Cape', 'Outside South Africa'];
 if (uri_text_length($applicant) < 2 || !in_array($age, $allowedAge, true) || !in_array($role, $allowedRoles, true) || !in_array($stage, $allowedStages, true) || !in_array($programme, $allowedProgrammes, true) || !in_array($province, $allowedProvinces, true) || uri_text_length($motivation) < 30 || uri_text_length($contactName) < 2 || !uri_valid_email($contactEmail) || uri_text_length($contactPhone) < 7 || $consent !== 'yes') {
     uri_respond(422, ['success' => false, 'message' => 'Please review the required application sections and make sure all details are valid.']);
@@ -48,6 +48,6 @@ $body .= "PROGRAMME INTEREST\nSelected interest: {$programme}\nOther discipline 
 $body .= "MOTIVATION\nWhy this programme: {$motivation}\n\nWhat the applicant hopes to gain: " . ($goals ?: 'Not provided') . "\n\n";
 $body .= "CONTACT PERSON\nName: {$contactName}\nEmail: {$contactEmail}\nTelephone: {$contactPhone}\nHow they heard about URI: " . ($howHeard ?: 'Not provided') . "\n\n";
 $body .= "ADMINISTRATIVE NOTE\nThis is an application of interest only. It is not a confirmed admission or enrolment.\n";
-$subjectProgramme = $programme === 'Pre-Law (flagship programme)' ? 'Pre-Law' : 'Programme Interest';
+$subjectProgramme = $programme === 'Guidance choosing a programme' ? 'Programme Guidance' : $programme;
 uri_send_form_email($config, 'application', $contactEmail, $contactName, 'URI Programme Application of Interest | ' . $subjectProgramme, $body);
 uri_submission_success('Thank you. The application of interest has been sent to URI. The team will review the information and contact you about suitability and next steps.');

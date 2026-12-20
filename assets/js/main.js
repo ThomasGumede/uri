@@ -1,3 +1,14 @@
+
+// Preselect the programme requested from a programme card, when the value is valid.
+(() => {
+  const select = document.querySelector('#programme_interest');
+  if (!select) return;
+  const requested = new URLSearchParams(window.location.search).get('programme');
+  if (requested && Array.from(select.options).some((option) => option.value === requested)) {
+    select.value = requested;
+  }
+})();
+
 (() => {
   'use strict';
   const menuButton = document.querySelector('.menu-toggle');
